@@ -44,7 +44,7 @@ class TestPipeline:
                 assert dataset == {
                     "name": "afg-climate-trace",
                     "title": "Afghanistan: Greenhouse Gas and Air Pollutant Emissions",
-                    "dataset_date": "[2024-02-01T00:00:00 TO 2025-12-31T23:59:59]",
+                    "dataset_date": "[2024-01-01T00:00:00 TO 2025-11-30T23:59:59]",
                     "tags": [
                         {
                             "name": "climate-weather",
@@ -129,3 +129,56 @@ class TestPipeline:
                         join(fixtures_dir, file_name),
                         join(tempdir, file_name),
                     )
+
+    def test_time_period(self, configuration):
+        def admin_row(year, month):
+            return {"id": "AFG", "level": 0, "year": year, "month": month}
+
+        def source_row(year):
+            return {"id": 1, "year": year}
+
+        def get_time_period(admin_rows, source_rows, today):
+            with temp_dir(
+                "Test_ClimateTRACE_time_period",
+                delete_on_success=True,
+                delete_on_failure=False,
+            ) as tempdir:
+                pipeline = Pipeline(configuration, None, tempdir, today)
+                dataset = pipeline.generate_country_dataset(
+                    "AFG", {"ch4": admin_rows}, {}, {"ch4": source_rows}
+                )
+                return dataset["dataset_date"]
+
+        today = datetime(2026, 11, 30)
+        # Source year equals last monthly year: last month of monthly data
+        assert (
+            get_time_period(
+                [admin_row(2025, 12), admin_row(2026, 9)],
+                [source_row(2025), source_row(2026)],
+                today,
+            )
+            == "[2025-01-01T00:00:00 TO 2026-09-30T23:59:59]"
+        )
+        # Source year later than last monthly year: December of source year
+        assert (
+            get_time_period(
+                [admin_row(2024, 9), admin_row(2025, 7)],
+                [source_row(2025), source_row(2026)],
+                datetime(2027, 3, 1),
+            )
+            == "[2024-09-01T00:00:00 TO 2026-12-31T23:59:59]"
+        )
+        # ... capped at today
+        assert (
+            get_time_period(
+                [admin_row(2024, 9), admin_row(2025, 7)],
+                [source_row(2025), source_row(2026)],
+                today,
+            )
+            == "[2024-09-01T00:00:00 TO 2026-11-30T23:59:59]"
+        )
+        # No monthly data: December of latest source year
+        assert (
+            get_time_period([], [source_row(2024), source_row(2025)], today)
+            == "[2024-01-01T00:00:00 TO 2025-12-31T23:59:59]"
+        )

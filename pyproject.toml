@@ -13,18 +13,23 @@ name = "hdx-scraper-climatetrace"
 dynamic = ["version"]
 requires-python = ">=3.13"
 dependencies = [
-  "hdx-python-api>=6.7.0",
-  "hdx-python-country",
-  "hdx-python-utilities",
-  "pytest>=9.0.2",
+  "hdx-python-api>=6.8.0",
+  "hdx-python-country>=4.3.1",
+  "hdx-python-utilities>=4.2.8",
 ]
+readme = "README.md"
+
+[project.urls]
+Homepage = "https://github.com/OCHA-DAP/hdx-scraper-climatetrace"
+Repository = "https://github.com/OCHA-DAP/hdx-scraper-climatetrace"
+Issues = "https://github.com/OCHA-DAP/hdx-scraper-climatetrace/issues"
 
 [dependency-groups]
 dev = [
   "pytest",
   "pytest-cov",
   "pre-commit",
-  "ruff==0.14.13",
+  "ruff==0.17.3",
 ]
 
 [project.scripts]
@@ -55,7 +60,7 @@ allow-direct-references = true
 # ----------------------------------------------------------------------------
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py313"
 src = ["src"]
 exclude = ["_version.py"]
 

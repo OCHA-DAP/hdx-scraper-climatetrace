@@ -159,14 +159,14 @@ class Pipeline:
         )
 
         subnational = False
-        dates = set()
+        monthly_dates = set()
+        annual_years = set()
 
         def extract_dates(row: dict) -> None:
             if "month" in row:
-                dates.add(f"{row['year']}-{str(row['month']).zfill(2)}")
+                monthly_dates.add((int(row["year"]), int(row["month"])))
             else:
-                dates.add(f"{row['year']}-1")
-                dates.add(f"{row['year']}-12")
+                annual_years.add(int(row["year"]))
 
         def create_resource(
             gas: str,
@@ -226,12 +226,17 @@ class Pipeline:
                 )
                 subnational = True
 
-        start_date = f"{min(dates)}-1"
-        end_year, end_month = max(dates).split("-")
-        end_date = datetime(int(end_year), int(end_month), 1)
+        # Annual (source) rows only have a year, so they set the end date only
+        # when they are from a later year than the monthly (admin/city) data.
+        all_dates = monthly_dates | {(year, 1) for year in annual_years}
+        start_year, start_month = min(all_dates)
+        start_date = datetime(start_year, start_month, 1)
+        end_year, end_month = max(monthly_dates, default=(0, 0))
+        if annual_years and max(annual_years) > end_year:
+            end_year, end_month = max(annual_years), 12
+        end_date = datetime(end_year, end_month, 1)
         end_date = end_date + relativedelta(months=1) - relativedelta(days=1)
-        if end_date > self.today.replace(tzinfo=None):
-            end_date = self.today.replace(tzinfo=None)
+        end_date = min(end_date, self.today.replace(tzinfo=None))
         dataset.set_time_period(start_date, end_date)
         dataset.add_tags(self._configuration["tags"])
 

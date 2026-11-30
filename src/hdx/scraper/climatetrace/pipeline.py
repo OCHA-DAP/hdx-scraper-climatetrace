@@ -236,8 +236,7 @@ class Pipeline:
             end_year, end_month = max(annual_years), 12
         end_date = datetime(end_year, end_month, 1)
         end_date = end_date + relativedelta(months=1) - relativedelta(days=1)
-        if end_date > self.today.replace(tzinfo=None):
-            end_date = self.today.replace(tzinfo=None)
+        end_date = min(end_date, self.today.replace(tzinfo=None))
         dataset.set_time_period(start_date, end_date)
         dataset.add_tags(self._configuration["tags"])
 

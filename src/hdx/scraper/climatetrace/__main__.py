@@ -61,9 +61,7 @@ def main(
             )
             today = now_utc()
             pipeline = Pipeline(configuration, retriever, tempdir, today)
-            countries = [
-                {"iso3": x} for x in Country.countriesdata()["countries"].keys()
-            ]
+            countries = [{"iso3": x} for x in Country.countriesdata()["countries"]]
             for _, nextdict in progress_storing_folder(info, countries, "iso3"):
                 iso3 = nextdict["iso3"]
                 admin_info, city_json = pipeline.get_admin_data(iso3)
